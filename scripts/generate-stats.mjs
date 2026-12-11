@@ -1,7 +1,7 @@
 // Builds assets/activity-light.svg and assets/activity-dark.svg.
 // Usage:  GH_TOKEN=xxx GH_LOGIN=mrmamshad node scripts/generate-stats.mjs
 //         node scripts/generate-stats.mjs --data file.json
-// file.json: { "days": [{ "date", "count" }], "years": [{ "year", "count" }] }
+// file.json: { "days": [{ "date", "count" }] }
 // Node 18+ only, no npm packages needed.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -32,21 +32,13 @@ async function load() {
 
   const { contributionsCollection: c } = await gql(
     `query($login:String!){ user(login:$login){ contributionsCollection{
-      contributionYears
       contributionCalendar{ weeks{ contributionDays{ date contributionCount } } }
     } } }`
-  );
-  const years = [...c.contributionYears].sort();
-  const totals = await gql(
-    `query($login:String!){ user(login:$login){ ${years.map((y) =>
-      `y${y}: contributionsCollection(from:"${y}-01-01T00:00:00Z", to:"${y}-12-31T23:59:59Z"){ contributionCalendar{ totalContributions } }`
-    ).join("\n")} } }`
   );
   return {
     days: c.contributionCalendar.weeks.flatMap((w) =>
       w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount }))
     ),
-    years: years.map((y) => ({ year: y, count: totals[`y${y}`].contributionCalendar.totalContributions })),
   };
 }
 
@@ -58,7 +50,7 @@ const THEMES = {
   dark: { text: "#f5f5f2", muted: "#a1a1a8", bar: "#3a3a40", accent: "#3d7bff" },
 };
 
-function render({ days, years }, c) {
+function render({ days }, c) {
   const W = 1000, base = 284, barMax = 168;
   // One bar per calendar week, Sunday to Saturday.
   const weeks = [];
@@ -93,14 +85,7 @@ function render({ days, years }, c) {
     o.push(`<text x="${px.toFixed(1)}" y="${base - barMax - 12}" text-anchor="${side}" font-size="16" font-weight="500" fill="${c.accent}">${fmt(max)} in the week of ${MONTHS[pm - 1]} ${pd}</text>`);
   }
 
-  // Totals by year
-  const top = base + 64, shown = years.slice(-6), col = W / Math.max(1, shown.length);
-  o.push(`<rect y="${top}" width="${W}" height="1" fill="${c.bar}"/>`);
-  shown.forEach((y, i) => {
-    o.push(`<text x="${i * col}" y="${top + 44}" font-size="24" font-weight="500" fill="${c.text}">${fmt(y.count)}</text>`);
-    o.push(`<text x="${i * col}" y="${top + 70}" font-size="16" fill="${c.muted}">${y.year}</text>`);
-  });
-  const H = top + 80;
+  const H = base + 36;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${fmt(total)} GitHub contributions in the last year">
 <style>@font-face{font-family:H;font-weight:300 800;src:url(data:font/woff2;base64,${FONT})}text{font-family:H,'Segoe UI',Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}</style>
