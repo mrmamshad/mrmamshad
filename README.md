@@ -1,6 +1,6 @@
 ## Hi, I'm Mamshad
 
-I'm a full-stack engineer in Dhaka. For more than five years I've built products end to end, from the Laravel API to the React frontend to the Linux server.
+I'm a full-stack developer in Dhaka. For five years I've built products end to end, from the Laravel API to the React frontend to the Linux server.
 
 **Things I've built**
 
